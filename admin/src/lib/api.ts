@@ -25,4 +25,20 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+// Vários pontos do admin fazem `console.error(error)` com o erro do axios,
+// e esse objeto carrega a requisição inteira: o corpo (senha no login, na
+// troca de senha e no cadastro de admin) e o cabeçalho Authorization. Tira
+// os dois antes de o erro chegar em quem chamou, pra nada disso parar no
+// console do navegador.
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error?.config) {
+      error.config.data = undefined;
+      if (error.config.headers) delete error.config.headers.Authorization;
+    }
+    return Promise.reject(error);
+  },
+);
+
 export default api;

@@ -5,6 +5,10 @@ import { Header } from "@/components/Header";
 import { useAuth } from "@/context/AuthContext";
 import { api, ApiError } from "@/lib/api";
 import { useCart } from "@/context/CartContext";
+import Image from "next/image";
+import { ResumoPersonalizacao } from "@/components/ResumoPersonalizacao";
+import { useLoja } from "@/context/LojaContext";
+import { linkWhatsApp, PersonalizacaoDoPedido } from "@/lib/personalizacao";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 
@@ -22,6 +26,9 @@ interface ItemPedido {
   CD_ITEM: number;
   NM_PRODUTO_SNAPSHOT: string;
   CD_SKU_SNAPSHOT: string | null;
+  // Foto da variação, ou a capa do produto. Nula se não tiver foto.
+  DS_URL_FOTO?: string | null;
+  DS_PERSONALIZACAO?: PersonalizacaoDoPedido | null;
   QT_ITEM: number;
   VL_UNITARIO: string;
   VL_TOTAL_ITEM: string;
@@ -75,6 +82,7 @@ export default function MinhaContaPage() {
 }
 
 function MinhaContaContent() {
+  const { config } = useLoja();
   const { user, loading, logout, refetch } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -523,7 +531,18 @@ function MinhaContaContent() {
                           key={item.CD_ITEM}
                           className="flex items-center justify-between gap-4 p-4"
                         >
-                          <div>
+                          <div className="size-16 shrink-0 rounded-lg bg-slate-100 relative overflow-hidden border border-slate-100">
+                            {item.DS_URL_FOTO && (
+                              <Image
+                                src={item.DS_URL_FOTO}
+                                alt={item.NM_PRODUTO_SNAPSHOT}
+                                fill
+                                sizes="64px"
+                                className="object-cover"
+                              />
+                            )}
+                          </div>
+                          <div className="flex-1 min-w-0">
                             <p className="text-sm font-bold text-text-main">
                               {item.NM_PRODUTO_SNAPSHOT}
                             </p>
@@ -531,6 +550,29 @@ function MinhaContaContent() {
                               <p className="text-[10px] text-slate-400 font-bold uppercase">
                                 {item.VARIACOES_PRODUTO.DS_TAMANHO}
                               </p>
+                            )}
+                            {item.DS_PERSONALIZACAO && (
+                              <>
+                                <ResumoPersonalizacao
+                                  corrente={item.DS_PERSONALIZACAO.CORRENTE}
+                                  envio={item.DS_PERSONALIZACAO.ENVIO}
+                                  frase={item.DS_PERSONALIZACAO.FRASE}
+                                />
+                                {item.DS_PERSONALIZACAO.ENVIO === "WHATSAPP" &&
+                                  config?.NR_TELEFONE && (
+                                    <a
+                                      href={linkWhatsApp(
+                                        config.NR_TELEFONE,
+                                        `Olá! Vou enviar a foto e a frase do pedido #${detalhePedido.CD_PEDIDO} (${item.NM_PRODUTO_SNAPSHOT}).`,
+                                      )}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      className="inline-block text-xs font-black text-emerald-600 underline mb-1"
+                                    >
+                                      Enviar pelo WhatsApp
+                                    </a>
+                                  )}
+                              </>
                             )}
                             <p className="text-xs text-slate-400 font-medium">
                               Qtd. {item.QT_ITEM} ·{" "}

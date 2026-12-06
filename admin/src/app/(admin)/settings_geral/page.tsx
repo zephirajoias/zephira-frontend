@@ -1035,7 +1035,7 @@ export default function SettingsGeralPage() {
             <h3 className="font-black text-lg mb-1">Imagens da Home</h3>
             <p className="text-xs text-slate-500 mb-6">
               Carrossel do banner do topo (cada foto pode ter um link
-              próprio) e as 2 fotos de "Combinações Perfeitas". Em branco,
+              próprio) e as 2 fotos de &quot;Combinações Perfeitas&quot;. Em branco,
               a loja mostra uma foto de reserva.
             </p>
 

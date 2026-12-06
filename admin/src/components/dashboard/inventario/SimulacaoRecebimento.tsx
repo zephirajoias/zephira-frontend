@@ -5,7 +5,7 @@ import {
   getTaxasPagamento,
 } from "@/lib/taxasPagamento";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 
 interface SimulacaoRecebimentoProps {
   preco: number;

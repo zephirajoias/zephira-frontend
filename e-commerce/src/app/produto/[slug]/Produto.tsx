@@ -2,6 +2,11 @@
 
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
+import {
+  escolhaCompleta,
+  Personalizacao,
+  Rascunho,
+} from "@/components/Personalizacao";
 import { useCart } from "@/context/CartContext";
 import { useLoja } from "@/context/LojaContext";
 import { descontoPromocao, parcelasSemJuros, precoComDescontoPix } from "@/lib/formato";
@@ -36,6 +41,7 @@ export interface ProdutoDetalhe {
   VL_PRECO_PROMOCIONAL: string | null;
   IMAGENS_PRODUTO: Imagem[];
   VARIACOES_PRODUTO: Variacao[];
+  DS_METADADOS?: { personalizavel?: boolean } | null;
 }
 
 const primeiraDisponivel = (p: ProdutoDetalhe | null) =>
@@ -61,6 +67,7 @@ export default function ProdutoDetalhePage({
     () => primeiraDisponivel(inicial),
   );
   const [adicionado, setAdicionado] = useState(false);
+  const [rascunho, setRascunho] = useState<Rascunho>({});
 
   // Variação com foto própria (ex: cor) troca a galeria pra essas fotos;
   // sem foto própria, mantém as fotos gerais do produto. Volta pra primeira
@@ -112,12 +119,20 @@ export default function ProdutoDetalhePage({
     );
     if (!variacao) return;
 
+    const personalizavel = produto.DS_METADADOS?.personalizavel === true;
+    const escolha = personalizavel ? escolhaCompleta(rascunho) : null;
+    if (personalizavel && !escolha) return;
+
     const imagem = imagens[0]?.DS_URL ?? "/placeholder.png";
     const preco = Number(
       produto.VL_PRECO_PROMOCIONAL ?? produto.VL_PRECO,
     );
 
     addToCart({
+      // Cada personalização é uma linha própria no carrinho.
+      ...(escolha
+        ? { personalizacao: escolha, chave: `${variacao.CD_VARIACAO}-${Date.now()}` }
+        : {}),
       CD_VARIACAO: variacao.CD_VARIACAO,
       slug: produto.DS_SLUG,
       nome: produto.NM_PRODUTO,
@@ -179,6 +194,9 @@ export default function ProdutoDetalhePage({
   const semEstoque = produto.VARIACOES_PRODUTO.every(
     (v) => v.QT_ESTOQUE <= 0,
   );
+
+  const personalizavel = produto.DS_METADADOS?.personalizavel === true;
+  const faltaPersonalizar = personalizavel && !escolhaCompleta(rascunho);
 
   return (
     <div className="min-h-screen bg-white font-display text-text-main flex flex-col">
@@ -290,7 +308,8 @@ export default function ProdutoDetalhePage({
               </p>
             )}
 
-            {produto.VARIACOES_PRODUTO.length > 0 && (
+            {/* Colar personalizável com uma variação só não precisa do "Tamanho". */}
+            {produto.VARIACOES_PRODUTO.length > (personalizavel ? 1 : 0) && (
               <div className="mb-8">
                 <h3 className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-3">
                   Tamanho
@@ -320,16 +339,22 @@ export default function ProdutoDetalhePage({
               </div>
             )}
 
+            {personalizavel && (
+              <Personalizacao valor={rascunho} aoMudar={setRascunho} />
+            )}
+
             <button
               onClick={handleAddToCart}
-              disabled={!variacaoSelecionada || semEstoque}
+              disabled={!variacaoSelecionada || semEstoque || faltaPersonalizar}
               className="w-full bg-bg-dark text-primary py-4.5 rounded-2xl font-black uppercase tracking-[0.2em] text-xs shadow-xl hover:scale-[1.02] active:scale-95 transition-all h-14 disabled:opacity-40 disabled:pointer-events-none"
             >
               {semEstoque
                 ? "Produto esgotado"
                 : adicionado
                   ? "Adicionado ✓"
-                  : "Adicionar ao Carrinho"}
+                  : faltaPersonalizar
+                    ? "Preencha a personalização"
+                    : "Adicionar ao Carrinho"}
             </button>
           </div>
         </div>

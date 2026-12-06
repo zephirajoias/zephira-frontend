@@ -3,7 +3,9 @@
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { useAuth } from "@/context/AuthContext";
-import { useCart } from "@/context/CartContext";
+import { chaveDoItem, useCart } from "@/context/CartContext";
+import { ResumoPersonalizacao } from "@/components/ResumoPersonalizacao";
+import { CORRENTES } from "@/lib/personalizacao";
 import { useLoja } from "@/context/LojaContext";
 import { api, ApiError } from "@/lib/api";
 import { AnimatePresence, motion } from "motion/react";
@@ -238,6 +240,7 @@ export default function CarrinhoPage() {
         itens: items.map((i) => ({
           CD_VARIACAO: i.CD_VARIACAO,
           QT_ITEM: i.quantidade,
+          PERSONALIZACAO: i.personalizacao,
         })),
         CD_SERVICO_FRETE: freteSelecionado,
         DS_CODIGO_PROMOCIONAL: cupomAplicado?.codigo,
@@ -299,7 +302,7 @@ export default function CarrinhoPage() {
               <AnimatePresence initial={false}>
                 {items.map((item) => (
                 <motion.div
-                  key={item.CD_VARIACAO}
+                  key={chaveDoItem(item)}
                   layout
                   initial={{ opacity: 0, height: 0 }}
                   animate={{ opacity: 1, height: "auto" }}
@@ -322,6 +325,13 @@ export default function CarrinhoPage() {
                     <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
                       Tamanho: {item.tamanho}
                     </p>
+                    {item.personalizacao && (
+                      <ResumoPersonalizacao
+                        corrente={CORRENTES[item.personalizacao.CORRENTE]}
+                        envio={item.personalizacao.ENVIO}
+                        frase={item.personalizacao.FRASE}
+                      />
+                    )}
                     <p className="text-primary font-black text-sm sm:text-base mb-3">
                       {formatMoney(item.preco)}
                     </p>
@@ -331,7 +341,7 @@ export default function CarrinhoPage() {
                         <button
                           onClick={() =>
                             updateQuantity(
-                              item.CD_VARIACAO,
+                              chaveDoItem(item),
                               item.quantidade - 1,
                             )
                           }
@@ -347,7 +357,7 @@ export default function CarrinhoPage() {
                         <button
                           onClick={() =>
                             updateQuantity(
-                              item.CD_VARIACAO,
+                              chaveDoItem(item),
                               item.quantidade + 1,
                             )
                           }
@@ -360,7 +370,7 @@ export default function CarrinhoPage() {
                         </button>
                       </div>
                       <button
-                        onClick={() => removeFromCart(item.CD_VARIACAO)}
+                        onClick={() => removeFromCart(chaveDoItem(item))}
                         className="text-slate-300 hover:text-red-500 transition-colors"
                       >
                         <span className="material-symbols-outlined text-xl">

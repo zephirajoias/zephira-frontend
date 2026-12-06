@@ -29,7 +29,6 @@ export default function DashboardLayout({
   const router = useRouter();
   const { name, email } = useUserData();
 
-  console.log(name);
 
   // Efeito para detectar scroll e mudar estilo do header
   useEffect(() => {

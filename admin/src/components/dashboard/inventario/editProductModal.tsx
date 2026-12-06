@@ -22,6 +22,7 @@ import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "@/lib/toast";
 import { sugestaoDeTamanho } from "@/lib/tamanhos";
+import { CampoPersonalizavel } from "./CampoPersonalizavel";
 import { SimulacaoRecebimento } from "./SimulacaoRecebimento";
 
 interface EditProductModalProps {
@@ -39,6 +40,7 @@ export function EditProductModal({
 }: EditProductModalProps) {
   const [nome, setNome] = useState("");
   const [descricao, setDescricao] = useState("");
+  const [personalizavel, setPersonalizavel] = useState(false);
   const [preco, setPreco] = useState("");
   const [promocao, setPromocao] = useState("");
   const [sku, setSku] = useState("");
@@ -68,6 +70,7 @@ export function EditProductModal({
     if (product) {
       setNome(product.NM_PRODUTO ?? "");
       setDescricao(product.DS_DESCRICAO ?? "");
+      setPersonalizavel(product.SN_PERSONALIZAVEL === "S");
       setPreco(product.VL_PRECO ? String(product.VL_PRECO) : "");
       setPromocao(
         product.VL_PRECO_PROMOCIONAL ? String(product.VL_PRECO_PROMOCIONAL) : "",
@@ -127,6 +130,7 @@ export function EditProductModal({
       await api.put(`admin/produtos/${product.CD_PRODUTO}`, {
         NM_PRODUTO: nome,
         DS_DESCRICAO: descricao,
+        SN_PERSONALIZAVEL: personalizavel ? "S" : "N",
         VL_PRECO: parseFloat(preco),
         // Vazio tira a promoção.
         VL_PRECO_PROMOCIONAL: precoPromo > 0 ? precoPromo : null,
@@ -418,6 +422,11 @@ export function EditProductModal({
             {/* Simula o que a loja recebe pelo preço que o cliente paga */}
             <SimulacaoRecebimento
               preco={promocaoValida ? precoPromo : precoNormal}
+            />
+
+            <CampoPersonalizavel
+              marcado={personalizavel}
+              aoMudar={setPersonalizavel}
             />
 
             {/* Descrição */}

@@ -1,9 +1,16 @@
 "use client";
 
+import type { Escolha } from "@/lib/personalizacao";
 import React, { createContext, useContext, useEffect, useState } from "react";
+
+export const chaveDoItem = (i: { CD_VARIACAO: number; chave?: string }) =>
+  i.chave ?? String(i.CD_VARIACAO);
 
 export interface CartItem {
   CD_VARIACAO: number;
+  // Só em colar personalizável.
+  chave?: string;
+  personalizacao?: Escolha;
   slug: string;
   nome: string;
   tamanho: string;
@@ -16,8 +23,8 @@ export interface CartItem {
 interface CartContextType {
   items: CartItem[];
   addToCart: (item: Omit<CartItem, "quantidade">, quantidade?: number) => void;
-  removeFromCart: (cdVariacao: number) => void;
-  updateQuantity: (cdVariacao: number, qtd: number) => void;
+  removeFromCart: (chave: string) => void;
+  updateQuantity: (chave: string, qtd: number) => void;
   clearCart: () => void;
   totalItems: number;
   totalPrice: number;
@@ -48,10 +55,10 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     quantidade = 1,
   ) => {
     setItems((prev) => {
-      const existente = prev.find((i) => i.CD_VARIACAO === item.CD_VARIACAO);
+      const existente = prev.find((i) => chaveDoItem(i) === chaveDoItem(item));
       if (existente) {
         return prev.map((i) =>
-          i.CD_VARIACAO === item.CD_VARIACAO
+          chaveDoItem(i) === chaveDoItem(item)
             ? {
                 ...i,
                 quantidade: Math.min(
@@ -66,15 +73,15 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     });
   };
 
-  const removeFromCart = (cdVariacao: number) => {
-    setItems((prev) => prev.filter((i) => i.CD_VARIACAO !== cdVariacao));
+  const removeFromCart = (chave: string) => {
+    setItems((prev) => prev.filter((i) => chaveDoItem(i) !== chave));
   };
 
-  const updateQuantity = (cdVariacao: number, qtd: number) => {
+  const updateQuantity = (chave: string, qtd: number) => {
     if (qtd < 1) return;
     setItems((prev) =>
       prev.map((i) =>
-        i.CD_VARIACAO === cdVariacao
+        chaveDoItem(i) === chave
           ? { ...i, quantidade: Math.min(qtd, i.estoqueDisponivel) }
           : i,
       ),

@@ -3,6 +3,7 @@
 import { Modal } from "@/components/ui/Modal";
 import api from "@/lib/api";
 import { cn } from "@/lib/utils";
+import Image from "next/image";
 import { useEffect, useState } from "react";
 import { toast } from "@/lib/toast";
 
@@ -16,6 +17,14 @@ interface ItemPedido {
   CD_ITEM: number;
   NM_PRODUTO_SNAPSHOT: string;
   CD_SKU_SNAPSHOT: string | null;
+  // Foto da variação, ou a capa do produto. Nula se não tiver foto.
+  DS_URL_FOTO: string | null;
+  DS_PERSONALIZACAO?: {
+    CORRENTE: string;
+    ENVIO: "SITE" | "WHATSAPP";
+    FRASE?: string;
+    URL_FOTO?: string | null;
+  } | null;
   QT_ITEM: number;
   VL_UNITARIO: number;
   VL_TOTAL_ITEM: number;
@@ -78,6 +87,7 @@ export function PedidoDetalheModal({
   const [status, setStatus] = useState("PENDENTE");
   const [rastreio, setRastreio] = useState("");
   const [comprandoEtiqueta, setComprandoEtiqueta] = useState(false);
+  const [reservandoEnvio, setReservandoEnvio] = useState(false);
   const [labelUrl, setLabelUrl] = useState<string | null>(null);
 
   useEffect(() => {
@@ -98,6 +108,24 @@ export function PedidoDetalheModal({
       .catch(() => toast.error("Erro ao carregar pedido."))
       .finally(() => setIsLoading(false));
   }, [cdPedido]);
+
+  const handleReservarEnvio = async () => {
+    if (!cdPedido) return;
+    setReservandoEnvio(true);
+    try {
+      const res = await api.post(`/admin/pedidos/${cdPedido}/reservar-envio`);
+      setPedido((atual) =>
+        atual ? { ...atual, CD_RASTREIO: res.data.CD_RASTREIO } : atual,
+      );
+      toast.success("Envio reservado na SuperFrete.");
+    } catch (error: any) {
+      toast.error(
+        error?.response?.data?.message || "Erro ao reservar o envio.",
+      );
+    } finally {
+      setReservandoEnvio(false);
+    }
+  };
 
   const handleComprarEtiqueta = async () => {
     if (!cdPedido) return;
@@ -250,14 +278,55 @@ export function PedidoDetalheModal({
                           {pedido.ITENS_PEDIDO.map((item) => (
                             <tr key={item.CD_ITEM}>
                               <td className="p-3">
-                                <p className="font-bold text-slate-900 dark:text-white">
-                                  {item.NM_PRODUTO_SNAPSHOT}
-                                </p>
-                                <p className="text-[10px] text-slate-400 font-mono">
-                                  {item.CD_SKU_SNAPSHOT}
-                                  {item.VARIACOES_PRODUTO &&
-                                    ` · ${item.VARIACOES_PRODUTO.DS_TAMANHO}`}
-                                </p>
+                                <div className="flex items-center gap-3">
+                                  <div className="size-14 shrink-0 rounded-lg bg-slate-100 dark:bg-white/5 relative overflow-hidden border border-slate-200 dark:border-white/10">
+                                    {item.DS_URL_FOTO && (
+                                      <Image
+                                        src={item.DS_URL_FOTO}
+                                        alt={item.NM_PRODUTO_SNAPSHOT}
+                                        fill
+                                        sizes="56px"
+                                        className="object-cover"
+                                      />
+                                    )}
+                                  </div>
+                                  <div className="min-w-0">
+                                    <p className="font-bold text-slate-900 dark:text-white">
+                                      {item.NM_PRODUTO_SNAPSHOT}
+                                    </p>
+                                    <p className="text-[10px] text-slate-400 font-mono">
+                                      {item.CD_SKU_SNAPSHOT}
+                                      {item.VARIACOES_PRODUTO &&
+                                        ` · ${item.VARIACOES_PRODUTO.DS_TAMANHO}`}
+                                    </p>
+                                    {item.DS_PERSONALIZACAO && (
+                                      <div className="mt-1 text-xs text-slate-600 dark:text-slate-300 break-words">
+                                        <p className="font-bold">
+                                          Foto + Frase · {item.DS_PERSONALIZACAO.CORRENTE}
+                                        </p>
+                                        {item.DS_PERSONALIZACAO.ENVIO === "WHATSAPP" ? (
+                                          <p>Cliente vai mandar foto e frase pelo WhatsApp.</p>
+                                        ) : (
+                                          <>
+                                            <p>Frase: “{item.DS_PERSONALIZACAO.FRASE}”</p>
+                                            {item.DS_PERSONALIZACAO.URL_FOTO ? (
+                                              <a
+                                                href={item.DS_PERSONALIZACAO.URL_FOTO}
+                                                target="_blank"
+                                                rel="noreferrer"
+                                                className="font-bold text-[var(--zephira-primary)] underline"
+                                              >
+                                                Abrir foto da cliente
+                                              </a>
+                                            ) : (
+                                              <p>Foto indisponível.</p>
+                                            )}
+                                          </>
+                                        )}
+                                      </div>
+                                    )}
+                                  </div>
+                                </div>
                               </td>
                               <td className="p-3 text-center text-slate-500 font-bold">
                                 x{item.QT_ITEM}
@@ -324,6 +393,35 @@ export function PedidoDetalheModal({
                   </section>
 
                   {/* SuperFrete */}
+                  {!pedido.CD_RASTREIO &&
+                    pedido.TP_STATUS !== "CANCELADO" &&
+                    pedido.DS_SNAPSHOT_ENDERECO?.DS_METODO_ENVIO !==
+                      "RETIRADA" && (
+                      <section className="bg-amber-50 dark:bg-amber-900/10 border border-amber-200 dark:border-amber-900/30 rounded-xl p-4 space-y-3">
+                        <div className="flex items-start gap-2">
+                          <span className="material-symbols-outlined text-amber-600 text-lg">
+                            local_shipping
+                          </span>
+                          <p className="text-xs text-amber-800 dark:text-amber-400 leading-relaxed">
+                            Esse pedido ficou sem o envio reservado na
+                            SuperFrete (a reserva automática falhou). Reservar
+                            não cobra nada; depois aparece o botão de comprar a
+                            etiqueta.
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={handleReservarEnvio}
+                          disabled={reservandoEnvio}
+                          className="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs shadow-lg transition-all disabled:opacity-60"
+                        >
+                          {reservandoEnvio
+                            ? "Reservando..."
+                            : "Reservar envio na SuperFrete"}
+                        </button>
+                      </section>
+                    )}
+
                   {pedido.CD_RASTREIO && (
                     <section className="bg-amber-50 dark:bg-amber-900/10 border border-amber-200 dark:border-amber-900/30 rounded-xl p-4 space-y-3">
                       <div className="flex items-start gap-2">
