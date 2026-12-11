@@ -8,8 +8,8 @@ import {
   Rascunho,
 } from "@/components/Personalizacao";
 import { useCart } from "@/context/CartContext";
-import { useLoja } from "@/context/LojaContext";
-import { descontoPromocao, parcelasSemJuros, precoComDescontoPix } from "@/lib/formato";
+import { descontoPromocao } from "@/lib/formato";
+import { PrecosPagamento } from "@/components/PrecosPagamento";
 import { api, ApiError } from "@/lib/api";
 import Image from "next/image";
 import Link from "next/link";
@@ -41,7 +41,10 @@ export interface ProdutoDetalhe {
   VL_PRECO_PROMOCIONAL: string | null;
   IMAGENS_PRODUTO: Imagem[];
   VARIACOES_PRODUTO: Variacao[];
-  DS_METADADOS?: { personalizavel?: boolean } | null;
+  DS_METADADOS?: {
+    personalizavel?: boolean;
+    tipoPersonalizacao?: "COLAR" | "PULSEIRA";
+  } | null;
 }
 
 const primeiraDisponivel = (p: ProdutoDetalhe | null) =>
@@ -57,7 +60,6 @@ export default function ProdutoDetalhePage({
   const params = useParams();
   const slug = params.slug as string;
   const { addToCart } = useCart();
-  const { config } = useLoja();
 
   const [produto, setProduto] = useState<ProdutoDetalhe | null>(inicial);
   const [carregando, setCarregando] = useState(!inicial);
@@ -274,32 +276,9 @@ export default function ProdutoDetalhePage({
               <p className="text-3xl font-black text-primary">
                 {formatMoney(produto.VL_PRECO_PROMOCIONAL ?? produto.VL_PRECO)}
               </p>
-              {(() => {
-                const parcelas = parcelasSemJuros(
-                  produto.VL_PRECO_PROMOCIONAL ?? produto.VL_PRECO,
-                  config?.NR_PARCELAS_SEM_JUROS,
-                );
-                return (
-                  parcelas && (
-                    <p className="text-sm font-medium text-slate-500 mt-1">
-                      ou {parcelas.vezes}x de {parcelas.valor} sem juros
-                    </p>
-                  )
-                );
-              })()}
-              {(() => {
-                const pix = precoComDescontoPix(
-                  produto.VL_PRECO_PROMOCIONAL ?? produto.VL_PRECO,
-                  config?.VL_DESCONTO_PIX_PERCENTUAL,
-                );
-                return (
-                  pix && (
-                    <p className="text-sm font-medium text-emerald-600 mt-0.5">
-                      {pix.valor} no Pix ({pix.percentual}% de desconto)
-                    </p>
-                  )
-                );
-              })()}
+              <PrecosPagamento
+                preco={produto.VL_PRECO_PROMOCIONAL ?? produto.VL_PRECO}
+              />
             </div>
 
             {produto.DS_DESCRICAO && (
@@ -340,7 +319,15 @@ export default function ProdutoDetalhePage({
             )}
 
             {personalizavel && (
-              <Personalizacao valor={rascunho} aoMudar={setRascunho} />
+              <Personalizacao
+                valor={rascunho}
+                aoMudar={setRascunho}
+                tipo={
+                  produto.DS_METADADOS?.tipoPersonalizacao === "PULSEIRA"
+                    ? "PULSEIRA"
+                    : "COLAR"
+                }
+              />
             )}
 
             <button

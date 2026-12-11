@@ -88,6 +88,7 @@ export function PedidoDetalheModal({
   const [rastreio, setRastreio] = useState("");
   const [comprandoEtiqueta, setComprandoEtiqueta] = useState(false);
   const [reservandoEnvio, setReservandoEnvio] = useState(false);
+  const [nomeEnvio, setNomeEnvio] = useState("");
   const [labelUrl, setLabelUrl] = useState<string | null>(null);
 
   useEffect(() => {
@@ -104,6 +105,7 @@ export function PedidoDetalheModal({
         setPedido(res.data);
         setStatus(res.data.TP_STATUS);
         setRastreio(res.data.CD_RASTREIO || "");
+        setNomeEnvio(res.data.USUARIO?.NM_USUARIO || "");
       })
       .catch(() => toast.error("Erro ao carregar pedido."))
       .finally(() => setIsLoading(false));
@@ -111,9 +113,16 @@ export function PedidoDetalheModal({
 
   const handleReservarEnvio = async () => {
     if (!cdPedido) return;
+    const nome = nomeEnvio.trim();
+    if (nome.split(/\s+/).length < 2) {
+      toast.error("Digite o nome e o sobrenome do destinatário.");
+      return;
+    }
     setReservandoEnvio(true);
     try {
-      const res = await api.post(`/admin/pedidos/${cdPedido}/reservar-envio`);
+      const res = await api.post(`/admin/pedidos/${cdPedido}/reservar-envio`, {
+        nome,
+      });
       setPedido((atual) =>
         atual ? { ...atual, CD_RASTREIO: res.data.CD_RASTREIO } : atual,
       );
@@ -408,6 +417,17 @@ export function PedidoDetalheModal({
                             não cobra nada; depois aparece o botão de comprar a
                             etiqueta.
                           </p>
+                        </div>
+                        <div className="space-y-1.5">
+                          <label className="text-[10px] font-black uppercase tracking-widest text-slate-400">
+                            Nome completo do destinatário (nome e sobrenome)
+                          </label>
+                          <input
+                            value={nomeEnvio}
+                            onChange={(e) => setNomeEnvio(e.target.value)}
+                            placeholder="Ex: Karen Lima Souza"
+                            className="w-full h-11 rounded-xl border border-gray-200 dark:border-white/10 bg-white dark:bg-black/20 px-4 text-sm text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-[var(--zephira-primary)]"
+                          />
                         </div>
                         <button
                           type="button"

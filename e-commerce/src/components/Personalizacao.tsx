@@ -4,7 +4,9 @@ import {
   CORRENTES,
   enviarFoto,
   Escolha,
+  OPCOES_POR_TIPO,
   TAMANHO_MAXIMO_FRASE,
+  TipoPersonalizacao,
 } from "@/lib/personalizacao";
 import { useState } from "react";
 
@@ -51,7 +53,9 @@ const TITULO =
 export function Personalizacao({
   valor,
   aoMudar,
+  tipo = "COLAR",
 }: {
+  tipo?: TipoPersonalizacao;
   valor: Rascunho;
   aoMudar: React.Dispatch<React.SetStateAction<Rascunho>>;
 }) {
@@ -132,16 +136,18 @@ export function Personalizacao({
       </fieldset>
 
       <fieldset>
-        <legend className={TITULO}>Corrente *</legend>
+        <legend className={TITULO}>
+          {tipo === "PULSEIRA" ? "Modelo *" : "Corrente *"}
+        </legend>
         <div className="space-y-2">
-          {Object.entries(CORRENTES).map(([chave, rotulo]) => (
+          {OPCOES_POR_TIPO[tipo].map((chave) => (
             <Opcao
               key={chave}
               nome="corrente"
               marcada={valor.CORRENTE === chave}
-              aoMarcar={() => mudar({ CORRENTE: chave as Escolha["CORRENTE"] })}
+              aoMarcar={() => mudar({ CORRENTE: chave })}
             >
-              {rotulo}
+              {CORRENTES[chave]}
             </Opcao>
           ))}
         </div>

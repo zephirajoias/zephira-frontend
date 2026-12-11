@@ -3,7 +3,7 @@
 import { Modal } from "@/components/ui/Modal";
 import api from "@/lib/api";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CampoPersonalizavel } from "./CampoPersonalizavel";
+import { CampoPersonalizavel, TipoPersonalizacao } from "./CampoPersonalizavel";
 import { sugestaoDeTamanho } from "@/lib/tamanhos";
 import { toast } from "@/lib/toast";
 import { SimulacaoRecebimento } from "./SimulacaoRecebimento";
@@ -59,6 +59,8 @@ export function NewProductModal({
   const [categoriaId, setCategoriaId] = useState("");
   const [descricao, setDescricao] = useState("");
   const [personalizavel, setPersonalizavel] = useState(false);
+  const [tipoPersonalizacao, setTipoPersonalizacao] =
+    useState<TipoPersonalizacao>("COLAR");
   const [imagens, setImagens] = useState<{ file: File; previewUrl: string }[]>(
     [],
   );
@@ -238,6 +240,7 @@ export function NewProductModal({
       formData.append("CD_CATEGORIA", categoriaId);
       formData.append("DS_DESCRICAO", descricao);
       formData.append("SN_PERSONALIZAVEL", personalizavel ? "S" : "N");
+      formData.append("TP_PERSONALIZACAO", tipoPersonalizacao);
       formData.append("VL_PRECO", preco); // Backend deve converter para number
       formData.append("SN_PRINCIPAL", "S");
 
@@ -362,6 +365,8 @@ export function NewProductModal({
                   <CampoPersonalizavel
                     marcado={personalizavel}
                     aoMudar={setPersonalizavel}
+                    tipo={tipoPersonalizacao}
+                    aoMudarTipo={setTipoPersonalizacao}
                   />
 
                   <div>

@@ -22,7 +22,7 @@ import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "@/lib/toast";
 import { sugestaoDeTamanho } from "@/lib/tamanhos";
-import { CampoPersonalizavel } from "./CampoPersonalizavel";
+import { CampoPersonalizavel, TipoPersonalizacao } from "./CampoPersonalizavel";
 import { SimulacaoRecebimento } from "./SimulacaoRecebimento";
 
 interface EditProductModalProps {
@@ -41,6 +41,8 @@ export function EditProductModal({
   const [nome, setNome] = useState("");
   const [descricao, setDescricao] = useState("");
   const [personalizavel, setPersonalizavel] = useState(false);
+  const [tipoPersonalizacao, setTipoPersonalizacao] =
+    useState<TipoPersonalizacao>("COLAR");
   const [preco, setPreco] = useState("");
   const [promocao, setPromocao] = useState("");
   const [sku, setSku] = useState("");
@@ -71,6 +73,9 @@ export function EditProductModal({
       setNome(product.NM_PRODUTO ?? "");
       setDescricao(product.DS_DESCRICAO ?? "");
       setPersonalizavel(product.SN_PERSONALIZAVEL === "S");
+      setTipoPersonalizacao(
+        product.TP_PERSONALIZACAO === "PULSEIRA" ? "PULSEIRA" : "COLAR",
+      );
       setPreco(product.VL_PRECO ? String(product.VL_PRECO) : "");
       setPromocao(
         product.VL_PRECO_PROMOCIONAL ? String(product.VL_PRECO_PROMOCIONAL) : "",
@@ -131,6 +136,7 @@ export function EditProductModal({
         NM_PRODUTO: nome,
         DS_DESCRICAO: descricao,
         SN_PERSONALIZAVEL: personalizavel ? "S" : "N",
+        TP_PERSONALIZACAO: tipoPersonalizacao,
         VL_PRECO: parseFloat(preco),
         // Vazio tira a promoção.
         VL_PRECO_PROMOCIONAL: precoPromo > 0 ? precoPromo : null,
@@ -427,6 +433,8 @@ export function EditProductModal({
             <CampoPersonalizavel
               marcado={personalizavel}
               aoMudar={setPersonalizavel}
+              tipo={tipoPersonalizacao}
+              aoMudarTipo={setTipoPersonalizacao}
             />
 
             {/* Descrição */}

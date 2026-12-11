@@ -3,7 +3,20 @@
 export const CORRENTES = {
   FEMININA_45: "Feminina — 45 cm",
   MASCULINA_60: "Masculina — 60 cm",
+  // Pulseira: só o modelo, sem medida de corrente.
+  FEMININO: "Feminino",
+  MASCULINO: "Masculino",
 } as const;
+
+export type TipoPersonalizacao = "COLAR" | "PULSEIRA";
+
+export const OPCOES_POR_TIPO: Record<
+  TipoPersonalizacao,
+  (keyof typeof CORRENTES)[]
+> = {
+  COLAR: ["FEMININA_45", "MASCULINA_60"],
+  PULSEIRA: ["FEMININO", "MASCULINO"],
+};
 
 export const TAMANHO_MAXIMO_FRASE = 120;
 

@@ -77,8 +77,12 @@ export function ProdutoCard({
           </p>
         )}
         {pix && (
-          <p className="text-xs font-medium text-emerald-600 mt-0.5">
-            {pix.valor} no Pix
+          <p className="mt-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-700">
+            {pix.valor} no Pix · -
+            {pix.percentual.toLocaleString("pt-BR", {
+              maximumFractionDigits: 2,
+            })}
+            %
           </p>
         )}
       </div>
