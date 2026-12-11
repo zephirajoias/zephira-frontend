@@ -825,9 +825,10 @@ export default function SettingsGeralPage() {
                   placeholder="Deixe vazio pra não mostrar"
                 />
                 <p className="text-[10px] text-slate-400">
-                  Só informativo (aparece ao lado do preço na loja) — não
-                  muda o valor cobrado. O desconto de verdade no Pix, se
-                  houver, é o que a conta do Mercado Pago aplicar.
+                  Vale de verdade: quem escolhe Pix no carrinho paga o preço
+                  com esse desconto (só nas peças, não no frete) e o Mercado
+                  Pago mostra só o Pix. Aparece também ao lado do preço na
+                  loja. Deixe vazio pra não dar desconto.
                 </p>
               </div>
             </div>

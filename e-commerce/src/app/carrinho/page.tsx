@@ -8,6 +8,7 @@ import { ResumoPersonalizacao } from "@/components/ResumoPersonalizacao";
 import { CORRENTES } from "@/lib/personalizacao";
 import { useLoja } from "@/context/LojaContext";
 import { api, ApiError } from "@/lib/api";
+import { parcelasSemJuros } from "@/lib/formato";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -61,6 +62,12 @@ export default function CarrinhoPage() {
   const [erro, setErro] = useState<string | null>(null);
   const [finalizando, setFinalizando] = useState(false);
   const [buscandoCep, setBuscandoCep] = useState(false);
+
+  // Como o cliente vai pagar. Só existe escolha quando a loja define desconto
+  // no Pix; o desconto de verdade é calculado no servidor.
+  const [metodoEscolhido, setMetodoEscolhido] = useState<"PIX" | "CARTAO">(
+    "PIX",
+  );
 
   const [codigoCupom, setCodigoCupom] = useState("");
   const [cupomAplicado, setCupomAplicado] = useState<{
@@ -121,7 +128,25 @@ export default function CarrinhoPage() {
     opcoesFrete.find((o) => o.idServico === freteSelecionado)?.preco ?? 0;
   const valorFrete = cupomAplicado?.freteGratis ? 0 : valorFreteBase;
   const descontoCupom = cupomAplicado?.desconto ?? 0;
-  const totalComFrete = totalPrice - descontoCupom + valorFrete;
+  // Desconto do Pix: sobre as peças depois do cupom, nunca sobre o frete.
+  // Mesma conta do servidor (pedidos.service.ts), só pra mostrar o valor.
+  const percentualPix = Math.min(
+    Math.max(Number(config?.VL_DESCONTO_PIX_PERCENTUAL) || 0, 0),
+    99,
+  );
+  const temOpcaoPix = percentualPix > 0;
+  const metodo = temOpcaoPix ? metodoEscolhido : null;
+  const descontoPix =
+    metodo === "PIX"
+      ? Math.round((totalPrice - descontoCupom) * percentualPix) / 100
+      : 0;
+  const totalComFrete = totalPrice - descontoCupom - descontoPix + valorFrete;
+  const economiaPix =
+    Math.round((totalPrice - descontoCupom) * percentualPix) / 100;
+  const parcelasCartao = parcelasSemJuros(
+    totalPrice - descontoCupom + valorFrete,
+    config?.NR_PARCELAS_SEM_JUROS,
+  );
 
   // Brinde (caixinha de joia) a partir de X — Configurações Gerais no admin.
   // Vazio/0 desliga o aviso (loja não promete brinde nenhum).
@@ -244,6 +269,7 @@ export default function CarrinhoPage() {
         })),
         CD_SERVICO_FRETE: freteSelecionado,
         DS_CODIGO_PROMOCIONAL: cupomAplicado?.codigo,
+        ...(metodo ? { TP_METODO_PAGAMENTO: metodo } : {}),
       });
 
       // O carrinho continua cheio enquanto o cliente está no Mercado Pago:
@@ -696,6 +722,54 @@ export default function CarrinhoPage() {
                   )}
                 </div>
 
+                {temOpcaoPix && (
+                  <fieldset className="mb-6 space-y-2">
+                    <legend className="text-[10px] font-black uppercase tracking-widest opacity-60 mb-3">
+                      Como você vai pagar?
+                    </legend>
+                    <label
+                      className={`flex items-start gap-3 rounded-2xl border-2 p-3 cursor-pointer transition-all ${metodo === "PIX" ? "border-emerald-400 bg-emerald-400/10" : "border-white/10"}`}
+                    >
+                      <input
+                        type="radio"
+                        name="metodo-pagamento"
+                        checked={metodo === "PIX"}
+                        onChange={() => setMetodoEscolhido("PIX")}
+                        className="mt-1 accent-emerald-400"
+                      />
+                      <span className="text-sm font-bold">
+                        Pix
+                        <span className="ml-2 rounded-full bg-emerald-400 px-2 py-0.5 text-[10px] font-black text-bg-dark">
+                          -{percentualPix}%
+                        </span>
+                        <span className="block text-xs font-medium opacity-70">
+                          Você economiza {formatMoney(economiaPix)}. Pagamento
+                          só por Pix.
+                        </span>
+                      </span>
+                    </label>
+                    <label
+                      className={`flex items-start gap-3 rounded-2xl border-2 p-3 cursor-pointer transition-all ${metodo === "CARTAO" ? "border-primary bg-primary/10" : "border-white/10"}`}
+                    >
+                      <input
+                        type="radio"
+                        name="metodo-pagamento"
+                        checked={metodo === "CARTAO"}
+                        onChange={() => setMetodoEscolhido("CARTAO")}
+                        className="mt-1 accent-primary"
+                      />
+                      <span className="text-sm font-bold">
+                        Cartão de crédito ou débito
+                        <span className="block text-xs font-medium opacity-70">
+                          {parcelasCartao
+                            ? `Até ${parcelasCartao.vezes}x de ${parcelasCartao.valor} sem juros`
+                            : "Pagamento à vista"}
+                        </span>
+                      </span>
+                    </label>
+                  </fieldset>
+                )}
+
                 <div className="space-y-4 mb-8">
                   <div className="flex justify-between text-sm font-medium opacity-70">
                     <span>Subtotal</span>
@@ -705,6 +779,12 @@ export default function CarrinhoPage() {
                     <div className="flex justify-between text-sm font-medium text-primary">
                       <span>Desconto do cupom</span>
                       <span>-{formatMoney(descontoCupom)}</span>
+                    </div>
+                  )}
+                  {descontoPix > 0 && (
+                    <div className="flex justify-between text-sm font-bold text-emerald-400">
+                      <span>Desconto no Pix ({percentualPix}%)</span>
+                      <span>-{formatMoney(descontoPix)}</span>
                     </div>
                   )}
                   <div className="flex justify-between text-sm font-medium opacity-70">
