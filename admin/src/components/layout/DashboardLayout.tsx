@@ -11,6 +11,7 @@ import React, { useEffect, useState } from "react";
 const MENU_ITEMS = [
   { name: "Visão Geral", icon: "dashboard", href: "/" },
   { name: "Pedidos", icon: "shopping_bag", href: "/pedidos" },
+  { name: "Vendas", icon: "point_of_sale", href: "/vendas" },
   { name: "Inventário", icon: "inventory_2", href: "/inventario" },
   { name: "Administradores", icon: "group", href: "/usuarios-admin" },
   { name: "Configurações", icon: "settings", href: "/settings" },
